@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>🧋 Tiệm Trà Rất Ổn</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@600;700;900&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body {
+  width:100%; height:100%;
+  background:#2d1b33;
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; touch-action:none;
+  font-family:'Nunito',sans-serif;
+}
+#wrap {
+  position:relative;
+  width:480px; height:640px;
+  /* Scale to fit any screen while keeping aspect ratio */
+  transform-origin: center center;
+}
+canvas {
+  display:block; border-radius:20px;
+  width:480px; height:640px;
+  box-shadow:0 0 50px rgba(255,107,157,0.25),0 20px 60px rgba(0,0,0,0.5);
+}
+
+#hud {
+  position:absolute; top:0; left:0; width:100%;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:10px 12px; pointer-events:none;
+  /* Semi-opaque dark strip across top */
+  background: linear-gradient(to bottom, rgba(20,8,28,0.82) 0%, rgba(20,8,28,0) 100%);
+}
+.pill {
+  background: rgba(20,8,28,0.88);
+  border: 2px solid rgba(255,107,157,0.55);
+  border-radius: 14px;
+  padding: 5px 14px;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.pill small {
+  display: block;
+  font-size: 0.48rem;
+  color: rgba(255,180,200,0.7);
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  margin-bottom: 1px;
+}
+.pill span {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.2rem;
+  color: #fff;
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 0 10px rgba(255,107,157,0.6);
+}
+
+#orders-panel {
+  position: absolute;
+  top: 62px;
+  left: 0; width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  pointer-events: none;
+}
+.ocard {
+  background: rgba(20,8,28,0.82);
+  border: 2px solid rgba(255,107,157,0.4);
+  border-radius: 12px;
+  padding: 6px 10px;
+  min-width: 92px;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+}
+.ocard.urgent {
+  border-color: #ff4444;
+  background: rgba(40,5,5,0.9);
+  box-shadow: 0 0 12px rgba(255,68,68,0.35), 0 4px 16px rgba(0,0,0,0.5);
+  animation: shake 0.35s infinite;
+}
+.ocard.done {
+  border-color: #5ecfb1;
+  background: rgba(5,30,22,0.88);
+  box-shadow: 0 0 12px rgba(94,207,177,0.3);
+}
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 30%{transform:translateX(-2px)} 70%{transform:translateX(2px)}
+}
+.oname {
+  font-size: 0.62rem;
+  color: #ffcce0;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+}
+.oitems { font-size: 0.82rem; margin: 3px 0 2px; }
+.opts  { font-size: 0.62rem; color: #ffd166; font-weight: 900; text-shadow: 0 0 6px rgba(255,209,102,0.5); }
+.obar  { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+.ofill { height: 100%; border-radius: 2px; transition: width 0.15s; }
+
+#overlay {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:14px;
+  background:rgba(20,8,28,0.94); border-radius:20px; backdrop-filter:blur(10px);
+}
+#overlay h1 {
+  font-family:'Baloo 2',cursive; font-size:2.6rem; font-weight:800;
+  color:#ff6b9d; text-shadow:0 0 20px rgba(255,107,157,0.5),3px 3px 0 #7a1a3a;
+  text-align:center; line-height:1.1;
+}
+.desc { color:rgba(255,255,255,0.55); font-size:0.82rem; text-align:center; line-height:2.1; }
+.desc b { color:#ff6b9d; }
+.emoji-row { font-size:2rem; letter-spacing:8px; }
+.btn {
+  font-family:'Baloo 2',cursive; font-size:1.2rem; font-weight:800;
+  padding:12px 40px; background:linear-gradient(135deg,#ff6b9d,#b07fe8);
+  color:white; border:none; border-radius:50px; cursor:pointer;
+  box-shadow:0 6px 20px rgba(255,107,157,0.4); transition:all 0.2s;
+}
+.btn:hover { transform:scale(1.06) translateY(-2px); }
+#hint { position:absolute; bottom:14px; left:50%; transform:translateX(-50%);
+  font-size:0.6rem; color:rgba(255,255,255,0.18); letter-spacing:2px;
+  white-space:nowrap; pointer-events:none; }
+
+/* Nút tạm dừng & kết thúc */
+#action-btns {
+  position:absolute; bottom:36px; left:50%; transform:translateX(-50%);
+  display:flex; gap:10px; pointer-events:all;
+}
+.icon-btn {
+  width:36px; height:36px;
+  background:rgba(20,8,28,0.88);
+  border:2px solid rgba(255,107,157,0.55);
+  border-radius:10px;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:1rem;
+  box-shadow:0 2px 10px rgba(0,0,0,0.5);
+  transition:all 0.15s;
+}
+.icon-btn:hover { transform:scale(1.1); border-color:#ff6b9d; box-shadow:0 0 12px rgba(255,107,157,0.4); }
+
+/* Pause countdown overlay */
+#pause-overlay {
+  position:absolute; inset:0;
+  display:none;
+  flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(10,4,20,0.88);
+  border-radius:20px;
+  backdrop-filter:blur(6px);
+  gap:10px;
+  pointer-events:none;
+}
+#pause-overlay.active { display:flex; pointer-events:all; }
+#pause-title {
+  font-family:'Baloo 2',cursive; font-size:1.8rem; font-weight:800;
+  color:#ffd166; text-shadow:0 0 14px rgba(255,209,102,0.5);
+  letter-spacing:2px;
+}
+#pause-count {
+  font-family:'Baloo 2',cursive; font-size:5rem; font-weight:800;
+  color:white; text-shadow:0 0 24px rgba(255,107,157,0.6);
+  line-height:1;
+}
+#pause-sub { font-size:0.82rem; color:rgba(255,255,255,0.45); }
+
+/* Quit result overlay */
+#quit-overlay {
+  position:absolute; inset:0;
+  display:none;
+  flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(10,4,20,0.94);
+  border-radius:20px;
+  backdrop-filter:blur(10px);
+  gap:12px;
+}
+#quit-overlay.active { display:flex; }
+#quit-overlay h2 {
+  font-family:'Baloo 2',cursive; font-size:2rem; font-weight:800;
+  color:#ffd166; text-shadow:0 0 16px rgba(255,209,102,0.5);
+  text-align:center;
+}
+.result-row {
+  display:flex; gap:16px;
+}
+.result-box {
+  background:rgba(255,255,255,0.06); border:1.5px solid rgba(255,107,157,0.3);
+  border-radius:14px; padding:10px 18px; text-align:center; min-width:90px;
+}
+.result-box small { display:block; font-size:0.5rem; color:rgba(255,200,220,0.6); letter-spacing:2px; }
+.result-box span { font-family:'Baloo 2',cursive; font-size:1.4rem; color:white; font-weight:800; }
+.danh-hieu {
+  font-family:'Baloo 2',cursive; font-size:1.3rem; font-weight:800;
+  color:#ff6b9d; text-align:center;
+  text-shadow:0 0 12px rgba(255,107,157,0.4);
+  padding:8px 20px;
+  background:rgba(255,107,157,0.1);
+  border:1.5px solid rgba(255,107,157,0.3);
+  border-radius:50px;
+}
+.btn-row { display:flex; gap:10px; margin-top:4px; }
+.btn-sm {
+  font-family:'Baloo 2',cursive; font-size:1rem; font-weight:800;
+  padding:10px 24px; border:none; border-radius:50px; cursor:pointer;
+  transition:all 0.2s;
+}
+.btn-play-again { background:linear-gradient(135deg,#ff6b9d,#b07fe8); color:white; box-shadow:0 4px 16px rgba(255,107,157,0.4); }
+.btn-play-again:hover { transform:scale(1.05); }
+.btn-menu { background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.7); border:1.5px solid rgba(255,255,255,0.2); }
+.btn-menu:hover { background:rgba(255,255,255,0.18); }
+
+/* Share buttons */
+.share-row { display:flex; gap:8px; margin-top:2px; flex-wrap:wrap; justify-content:center; }
+.btn-share {
+  font-family:'Nunito',sans-serif; font-size:0.78rem; font-weight:800;
+  padding:8px 14px; border:none; border-radius:50px; cursor:pointer;
+  transition:all 0.18s; display:flex; align-items:center; gap:5px;
+  text-decoration:none; color:white;
+}
+.btn-share:hover { transform:scale(1.07) translateY(-1px); filter:brightness(1.15); }
+.btn-share.fb   { background:#1877f2; box-shadow:0 3px 12px rgba(24,119,242,0.4); }
+.btn-share.th   { background:#111; border:1.5px solid rgba(255,255,255,0.25); box-shadow:0 3px 12px rgba(0,0,0,0.5); }
+.btn-share.tt   { background:linear-gradient(135deg,#010101,#ff0050); box-shadow:0 3px 12px rgba(255,0,80,0.35); }
+.share-label { font-size:0.6rem; color:rgba(255,255,255,0.4); letter-spacing:1px; text-align:center; margin-top:2px; }
+
+/* ── MOBILE RESPONSIVE ── */
+@media (max-width: 500px), (max-height: 680px) {
+  #quit-overlay { gap:8px; padding:0 8px; }
+  #quit-overlay h2 { font-size:1.4rem; }
+  .result-row { gap:8px; }
+  .result-box { padding:6px 10px; min-width:70px; }
+  .result-box span { font-size:1.1rem; }
+  .danh-hieu { font-size:1rem; padding:6px 14px; }
+  .btn-row { gap:7px; }
+  .btn-sm { font-size:0.85rem; padding:8px 16px; }
+  .share-row { gap:6px; }
+  .btn-share { font-size:0.72rem; padding:7px 11px; }
+  .icon-btn { width:42px; height:42px; font-size:1.1rem; }
+  #pause-title { font-size:1.4rem; }
+  #pause-count { font-size:3.5rem; }
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="480" height="640"></canvas>
+  <div id="hud">
+    <div class="pill"><small>ĐIỂM</small><span id="scoreEl">0</span></div>
+    <div class="pill"><small>LEVEL</small><span id="levelEl">1</span></div>
+    <div class="pill"><small>TIM</small><span id="livesEl">❤️❤️❤️</span></div>
+  </div>
+  <div id="orders-panel"></div>
+  <div id="hint" style="display:none"></div>
+
+  <!-- Nút hành động -->
+  <div id="action-btns" style="display:none">
+    <div class="icon-btn" id="pauseBtn" title="Tạm dừng 5 giây">⏸️</div>
+    <div class="icon-btn" id="quitBtn" title="Ngừng phục vụ">🚪</div>
+  </div>
+
+  <!-- Màn tạm dừng -->
+  <div id="pause-overlay">
+    <div id="pause-title">☕ NGHỈ NGƠI</div>
+    <div id="pause-count">5</div>
+    <div id="pause-sub">Tự động tiếp tục sau vài giây...</div>
+  </div>
+
+  <!-- Màn kết quả khi quit -->
+  <div id="quit-overlay">
+    <div style="font-size:2rem">🧋</div>
+    <h2>NGỪNG PHỤC VỤ</h2>
+    <div class="result-row">
+      <div class="result-box"><small>ĐIỂM</small><span id="q-score">0</span></div>
+      <div class="result-box"><small>LEVEL</small><span id="q-level">1</span></div>
+      <div class="result-box"><small>ĐƠN XONG</small><span id="q-orders">0</span></div>
+    </div>
+    <div class="danh-hieu" id="q-title">🏅 Người học việc</div>
+    <div id="q-share"></div>
+    <div class="btn-row">
+      <button class="btn-sm btn-play-again" onclick="restartGame()">🔄 Mở lại quán</button>
+      <button class="btn-sm btn-menu" onclick="goMenu()">🏠 Menu</button>
+    </div>
+  </div>
+  <div id="overlay">
+    <div class="emoji-row">🧋🍵🧉</div>
+    <h1>TIỆM TRÀ<br>RẤT ỔN</h1>
+    <div class="desc">
+      Hứng <b>đúng topping</b> theo đơn khách!<br>
+      Khách Gen Z cực kỳ khó tính 😤<br>
+      <b>Di chuột / ← →</b> để di chuyển ly<br>
+      Hoàn thành đơn trước khi khách bỏ đi!
+    </div>
+    <button class="btn" id="startBtn">☕ MỞ QUÁN THÔI!</button>
+  </div>
+</div>
+
+<script>
+const C = document.getElementById('c');
+const ctx = C.getContext('2d');
+const W = 480, H = 640;
+
+// ── TOPPINGS ──
+const TOPS = [
+  { id:'pearl',   emoji:'⚫', name:'Trân châu',  col:'#5a3a2a' },
+  { id:'jelly',   emoji:'🟩', name:'Thạch',      col:'#5ecfb1' },
+  { id:'cream',   emoji:'🍦', name:'Kem cheese', col:'#ffe0b2' },
+  { id:'pudding', emoji:'🍮', name:'Pudding',    col:'#ffd166' },
+  { id:'coconut', emoji:'🌴', name:'Thạch dừa',  col:'#c8e6c9' },
+  { id:'strawb',  emoji:'🍓', name:'Dâu',        col:'#ff6b6b' },
+];
+
+// ── VẬT CẢN ──
+const OBSTACLES = [
+  { emoji:'🥄', name:'Muỗng',      col:'#c0c0c0' },
+  { emoji:'🍴', name:'Dĩa',        col:'#b8b8d0' },
+  { emoji:'🫙', name:'Hũ gia vị',  col:'#e8c87a' },
+  { emoji:'🧻', name:'Khăn giấy',  col:'#f0e8dc' },
+  { emoji:'🪣', name:'Xô nước',    col:'#7ab8e8' },
+  { emoji:'📋', name:'Tờ order',   col:'#f5f0e0' },
+  { emoji:'🧊', name:'Cục đá',     col:'#a8d8f8' },
+  { emoji:'🐛', name:'Con sâu???', col:'#7db87a' },
+];
+
+const ORDER_TPLS = [
+  { name:'Thảo',       items:['pearl','pearl'],                          pts:30, sec:12 },
+  { name:'Minh',       items:['cream','jelly'],                          pts:35, sec:11 },
+  { name:'Lan 4 món',  items:['pearl','jelly','cream','pudding'],         pts:60, sec:16 },
+  { name:'Hùng',       items:['strawb','coconut','cream'],               pts:50, sec:14 },
+  { name:'Nga',        items:['pearl'],                                  pts:20, sec:9  },
+  { name:'Bảo VIP',   items:['pearl','pearl','cream','jelly','strawb'],  pts:80, sec:18 },
+  { name:'Chi',        items:['coconut','pudding'],                      pts:35, sec:12 },
+  { name:'Tú trendy',  items:['strawb','strawb','cream'],                pts:45, sec:13 },
+];
+
+// ── STATE ──
+let gameState = 'menu';
+let cup, drops, particles, floats, orders, obstacles;
+let score=0, level=1, lives=3;
+let spawnTimer=0, newOrderTimer=0, obstacleTimer=0, frameN=0;
+let keysDown = {};
+let pauseTimer = 0, pauseInterval = null;
+let ordersCompleted = 0;
+
+function makeCup() {
+  return { x:W/2, targetX:W/2, w:80, h:90, y:H-148, fillLevel:0, fillTarget:0 };
+}
+
+function makeOrder() {
+  const tpl = ORDER_TPLS[Math.floor(Math.random()*ORDER_TPLS.length)];
+  const levelPenalty = level > 3 ? 0.85 : 1;
+  // Thời gian tỉ lệ với số topping: 6 giây base + 4 giây mỗi topping
+  const baseTime = (6 + tpl.items.length * 4) * levelPenalty;
+  return {
+    name: tpl.name,
+    needed: [...tpl.items],
+    filled: [],
+    allItems: [...tpl.items],
+    pts: tpl.pts,
+    timeLeft: baseTime,
+    maxTime:  baseTime,
+    started: false, // chỉ bắt đầu đếm khi là đơn đầu tiên
+  };
+}
+
+function ordersNeededForLevel(lv) {
+  let total = 0;
+  for (let i = 1; i < lv; i++) total += i * 2 + 1;
+  return total;
+}
+
+function makeObstacle() {
+  const ob = OBSTACLES[Math.floor(Math.random()*OBSTACLES.length)];
+  return {
+    x: 40 + Math.random()*(W-80),
+    y: -24,
+    vy: 1.8 + level*0.22 + Math.random()*1.2,
+    vx: (Math.random()-0.5)*1.5, // lắc ngang nhẹ
+    ob,
+    r: 18,
+    spin: 0,
+    spinSpd: (Math.random()-0.5)*0.18,
+    hit: false,
+    warnFlash: 0, // flash đỏ khi chạm
+  };
+}
+
+function makeDrop() {
+  const ord = orders[0];
+  // Pool chỉ lấy từ đơn ĐANG LÀM (đơn đầu tiên)
+  const neededPool = ord ? [...ord.needed] : [];
+
+  let tid;
+  const roll = Math.random();
+  if (neededPool.length > 0 && roll < 0.85) {
+    // 85% là topping đang cần — ưu tiên loại cần nhiều hơn (để xuất hiện đúng tỉ lệ)
+    tid = neededPool[Math.floor(Math.random()*neededPool.length)];
+  } else {
+    // 15% là topping ngẫu nhiên (bẫy) — nhưng loại trừ topping đang cần để không bị nhầm
+    const traps = TOPS.filter(t => !neededPool.includes(t.id));
+    const pool = traps.length > 0 ? traps : TOPS;
+    tid = pool[Math.floor(Math.random()*pool.length)].id;
+  }
+  return {
+    x: 40 + Math.random()*(W-80),
+    y: -20,
+    vy: 2.0 + level*0.28 + Math.random()*0.8,
+    top: TOPS.find(t=>t.id===tid),
+    r: 15,
+    spin: 0,
+    spinSpd: (Math.random()-0.5)*0.12,
+  };
+}
+
+// ── START ──
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('action-btns').style.display = 'flex';
+  cup = makeCup();
+  drops=[]; particles=[]; floats=[]; obstacles=[];
+  orders = [makeOrder()];
+  score=0; level=1; lives=3; frameN=0;
+  spawnTimer=0; newOrderTimer=200; obstacleTimer=0;
+  ordersCompleted=0; obstacles=[]; obstacleTimer=0;
+  levelUpTimer=0; levelUpData=null; confetti=[];
+  gameState='playing';
+  updateHUD(); renderOrders();
+  startBgMusic();
+  requestAnimationFrame(gameLoop);
+});
+
+// ── INPUT ──
+window.addEventListener('keydown', e=>{ keysDown[e.code]=true; });
+window.addEventListener('keyup',   e=>{ keysDown[e.code]=false; });
+
+// ── SCALE: fit canvas vào màn hình ──
+function scaleGame() {
+  const wrap = document.getElementById('wrap');
+  const scaleX = window.innerWidth  / 480;
+  const scaleY = window.innerHeight / 640;
+  const scale  = Math.min(scaleX, scaleY, 1); // không phóng to hơn 1x trên desktop
+  wrap.style.transform = `scale(${scale})`;
+  // Căn giữa thủ công vì transform-origin center center
+  const offsetX = (window.innerWidth  - 480 * scale) / 2;
+  const offsetY = (window.innerHeight - 640 * scale) / 2;
+  wrap.style.position = 'absolute';
+  wrap.style.left = offsetX + 'px';
+  wrap.style.top  = offsetY + 'px';
+}
+scaleGame();
+window.addEventListener('resize', scaleGame);
+// iOS orientation change
+window.addEventListener('orientationchange', ()=>setTimeout(scaleGame, 200));
+
+// ── INPUT: mouse & touch (dùng getBoundingClientRect để đúng sau khi scale) ──
+function getCanvasX(clientX) {
+  const r = C.getBoundingClientRect();
+  return (clientX - r.left) * (W / r.width);
+}
+
+C.addEventListener('mousemove', e=>{
+  if (gameState !== 'playing') return;
+  cup.targetX = getCanvasX(e.clientX);
+});
+
+// touchstart: phản hồi ngay lần chạm đầu tiên
+C.addEventListener('touchstart', e=>{
+  e.preventDefault();
+  if (gameState !== 'playing') return;
+  cup.targetX = getCanvasX(e.touches[0].clientX);
+}, {passive:false});
+
+C.addEventListener('touchmove', e=>{
+  e.preventDefault();
+  if (gameState !== 'playing') return;
+  cup.targetX = getCanvasX(e.touches[0].clientX);
+}, {passive:false});
+
+// Ngăn double-tap zoom trên iOS
+C.addEventListener('touchend', e=>{ e.preventDefault(); }, {passive:false});
+
+// ── HUD ──
+function updateHUD() {
+  document.getElementById('scoreEl').textContent = score;
+  document.getElementById('levelEl').textContent = level;
+  const h = lives<=0?'💀': lives===1?'❤️': lives===2?'❤️❤️':'❤️❤️❤️';
+  document.getElementById('livesEl').textContent = h;
+}
+
+function renderOrders() {
+  const panel = document.getElementById('orders-panel');
+  panel.innerHTML = '';
+  orders.slice(0,3).forEach((ord, i) => {
+    const isActive = i === 0; // chỉ đơn đầu mới đang chạy
+    const ratio = isActive ? ord.timeLeft / ord.maxTime : 1;
+    const barCol = ratio>0.5 ? '#5ecfb1' : ratio>0.25 ? '#ffd166' : '#ff4444';
+    const cls = isActive && ratio<0.25 ? 'ocard urgent' : ord.needed.length===0 ? 'ocard done' : 'ocard';
+    // Lấy danh sách unique id, rồi render đúng số lượng cho mỗi loại
+    const uniqueIds = [...new Set(ord.allItems)];
+    const emojis = uniqueIds.map(id => {
+      const t = TOPS.find(t=>t.id===id);
+      const total     = ord.allItems.filter(x=>x===id).length; // tổng cần
+      const remaining = ord.needed.filter(x=>x===id).length;   // còn thiếu
+      const doneCount = total - remaining;                      // đã hứng
+      return Array.from({length:total}, (_,k) => {
+        const done = k < doneCount;
+        return done
+          ? `<span style="opacity:1;display:inline-block;background:rgba(94,207,177,0.3);border:1.5px solid #5ecfb1;border-radius:4px;padding:0 1px;line-height:1.3">${t.emoji}</span>`
+          : `<span style="opacity:0.25;display:inline-block;border:1.5px solid rgba(255,255,255,0.1);border-radius:4px;padding:0 1px;line-height:1.3">${t.emoji}</span>`;
+      }).join('');
+    }).join('');
+    const div = document.createElement('div');
+    div.className = cls;
+    // Đơn đang chờ: hiện nhãn "ĐANG CHỜ"
+    const waitLabel = !isActive
+      ? `<div style="font-size:0.5rem;color:rgba(255,220,100,0.6);letter-spacing:1px;margin-bottom:1px">⏳ ĐANG CHỜ</div>`
+      : '';
+    div.innerHTML = `
+      ${waitLabel}
+      <div class="oname">${ord.name}</div>
+      <div class="oitems">${emojis}</div>
+      <div class="opts">+${ord.pts}đ</div>
+      <div class="obar"><div class="ofill" style="width:${ratio*100}%;background:${isActive?barCol:'rgba(255,255,255,0.2)'}"></div></div>
+    `;
+    panel.appendChild(div);
+  });
+}
+
+// ── LOGIC ──
+function catchTopping(top, x, y) {
+  // Chỉ ghép với đơn đầu tiên — không nhảy sang đơn khác
+  const ord = orders[0];
+  if (!ord) return;
+
+  const idx = ord.needed.indexOf(top.id);
+  if (idx !== -1) {
+    // Đúng topping cần thiết
+    ord.needed.splice(idx, 1);
+    const step = 1 / ord.allItems.length;
+    cup.fillTarget = Math.min(1, cup.fillTarget + step);
+    spawnBurst(x, y, top.col, false);
+    addFloat(x, y-24, '✓ '+top.name, '#5ecfb1');
+    playSound('correct');
+
+    if (ord.needed.length === 0) {
+      const bonus = Math.floor(ord.timeLeft * 4);
+      const total = ord.pts + bonus;
+      score += total;
+      addFloat(W/2, H/2-30, '🧋 XONG ĐƠN! +'+total, '#ffd166');
+      spawnBurst(cup.x, cup.y, '#ffd166', true);
+      playSound('complete');
+      orders.splice(0, 1);
+      if (orders.length === 0) orders.push(makeOrder());
+      cup.fillTarget = 0;
+      ordersCompleted++;
+      updateHUD();
+    }
+  } else {
+    // Sai topping: trừ 1 giây thời gian đơn đang làm
+    spawnBurst(x, y, '#ff4444', false);
+    addFloat(x, y-24, '❌ -1 giây!', '#ff6b6b');
+    playSound('wrong');
+    if (orders.length > 0) {
+      orders[0].timeLeft = Math.max(0, orders[0].timeLeft - 1);
+    }
+    score = Math.max(0, score-5);
+    updateHUD();
+  }
+}
+
+function loseLife(msg) {
+  lives--;
+  updateHUD();
+  addFloat(W/2, H/2-20, msg, '#ff4444');
+  playSound('lose_life');
+  if (lives <= 0) {
+    gameState = 'over';
+    playSound('gameover');
+    setTimeout(showOver, 600);
+  }
+}
+
+function buildShareText(sc, lv, done, title) {
+  return `🧋 Tôi vừa chơi Tiệm Trà Rất Ổn!\n🏅 Danh hiệu: ${title}\n⭐ ${sc} điểm · Level ${lv} · ${done} đơn hoàn thành\nThử xem bạn có làm tốt hơn không? #tiemtraraton #omgpeak`;
+}
+
+function shareToFacebook(text) {
+  const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent('https://tiemtraraton.game')}&quote=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'width=600,height=400');
+}
+
+function shareToThreads(text) {
+  const url = `https://www.threads.net/intent/post?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'width=600,height=500');
+}
+
+function shareToTikTok(text) {
+  // TikTok không có web share API — copy text + mở TikTok
+  navigator.clipboard.writeText(text).then(() => {
+    alert('✅ Đã copy nội dung!\nMở TikTok và dán vào caption nhé 🎵');
+  }).catch(() => {
+    prompt('Copy đoạn này và dán vào TikTok:', text);
+  });
+}
+
+function makeShareButtons(sc, lv, done, title) {
+  const text = buildShareText(sc, lv, done, title);
+  return `
+    <div class="share-label">CHIA SẺ THÀNH TÍCH</div>
+    <div class="share-row">
+      <button class="btn-share fb" onclick="shareToFacebook(\`${text.replace(/`/g,"'")}\`)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        Facebook
+      </button>
+      <button class="btn-share th" onclick="shareToThreads(\`${text.replace(/`/g,"'")}\`)">
+        <svg width="14" height="14" viewBox="0 0 192 192" fill="white"><path d="M141.537 88.988a66.667 66.667 0 0 0-2.518-1.143c-1.482-27.307-16.403-42.94-41.457-43.1h-.34c-14.986 0-27.449 6.396-35.12 18.05l13.677 9.386c5.761-8.738 14.808-10.6 21.443-10.6h.233c8.286.054 14.545 2.digests....."/></svg>
+        Threads
+      </button>
+      <button class="btn-share tt" onclick="shareToTikTok(\`${text.replace(/`/g,"'")}\`)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.78a4.85 4.85 0 0 1-1.01-.09z"/></svg>
+        TikTok
+      </button>
+    </div>
+  `;
+}
+
+function showOver() {
+  stopBgMusic();
+  document.getElementById('action-btns').style.display = 'none';
+  const title = getDanhHieu(score, level, ordersCompleted);
+  const ov = document.getElementById('overlay');
+  ov.innerHTML = `
+    <div style="font-size:2rem">😵‍💫</div>
+    <h1 style="color:#ff6b6b;text-shadow:3px 3px 0 #7a1a1a">QUÁN<br>SẬP TIỆM!</h1>
+    <div class="desc">Khách bỏ đi hết rồi...<br>
+    <b style="color:#ffd166;font-size:1.3rem">${score} điểm</b> — Level ${level} — ${ordersCompleted} đơn</div>
+    <div class="danh-hieu">${title}</div>
+    ${makeShareButtons(score, level, ordersCompleted, title)}
+    <button class="btn" onclick="restartGame()">🔄 MỞ LẠI THÔI</button>
+  `;
+  ov.style.display='flex';
+}
+
+window.restartGame = function() {
+  document.getElementById('overlay').style.display='none';
+  document.getElementById('quit-overlay').classList.remove('active');
+  document.getElementById('action-btns').style.display = 'flex';
+  cup=makeCup(); drops=[]; particles=[]; floats=[]; obstacles=[];
+  orders=[makeOrder()];
+  score=0; level=1; lives=3; frameN=0;
+  spawnTimer=0; newOrderTimer=200; obstacleTimer=0;
+  ordersCompleted=0; obstacles=[]; obstacleTimer=0;
+  levelUpTimer=0; levelUpData=null; confetti=[];
+  gameState='playing';
+  updateHUD(); renderOrders();
+  startBgMusic();
+  requestAnimationFrame(gameLoop);
+};
+
+// ── PAUSE ──
+function startPause() {
+  if (gameState !== 'playing') return;
+  gameState = 'paused';
+  playSound('pause');
+  pauseTimer = 5;
+  document.getElementById('pause-count').textContent = pauseTimer;
+  document.getElementById('pause-overlay').classList.add('active');
+  document.getElementById('action-btns').style.display = 'none';
+
+  pauseInterval = setInterval(() => {
+    pauseTimer--;
+    document.getElementById('pause-count').textContent = pauseTimer;
+    if (pauseTimer <= 0) {
+      clearInterval(pauseInterval);
+      document.getElementById('pause-overlay').classList.remove('active');
+      document.getElementById('action-btns').style.display = 'flex';
+      gameState = 'playing';
+      requestAnimationFrame(gameLoop);
+    }
+  }, 1000);
+}
+
+// ── DANH HIỆU ──
+function getDanhHieu(sc, lv, done) {
+  if (done >= 20 || lv >= 7) return '👑 Huyền thoại Trà Sữa';
+  if (done >= 15 || lv >= 6) return '🏆 Thợ pha chế Master';
+  if (done >= 10 || lv >= 5) return '⭐ Barista chuyên nghiệp';
+  if (done >= 6  || lv >= 4) return '🌟 Nhân viên xuất sắc';
+  if (done >= 3  || lv >= 3) return '😊 Nhân viên triển vọng';
+  if (done >= 1  || lv >= 2) return '🌱 Thực tập sinh';
+  return '🐣 Người học việc';
+}
+
+// ── QUIT ──
+function showQuit() {
+  if (gameState !== 'playing') return;
+  gameState = 'quit';
+  stopBgMusic();
+  if (pauseInterval) clearInterval(pauseInterval);
+  document.getElementById('pause-overlay').classList.remove('active');
+  document.getElementById('action-btns').style.display = 'none';
+
+  document.getElementById('q-score').textContent = score;
+  document.getElementById('q-level').textContent = level;
+  document.getElementById('q-orders').textContent = ordersCompleted;
+  const title = getDanhHieu(score, level, ordersCompleted);
+  document.getElementById('q-title').textContent = title;
+  document.getElementById('q-share').innerHTML = makeShareButtons(score, level, ordersCompleted, title);
+  document.getElementById('quit-overlay').classList.add('active');
+}
+
+window.goMenu = function() {
+  document.getElementById('quit-overlay').classList.remove('active');
+  document.getElementById('action-btns').style.display = 'none';
+  document.getElementById('overlay').style.display = 'flex';
+  document.getElementById('overlay').innerHTML = `
+    <div class="emoji-row">🧋🍵🧉</div>
+    <h1>TIỆM TRÀ<br>RẤT ỔN</h1>
+    <div class="desc">
+      Hứng <b>đúng topping</b> theo đơn khách!<br>
+      Khách Gen Z cực kỳ khó tính 😤<br>
+      <b>Di chuột / ← →</b> để di chuyển ly<br>
+      Hoàn thành đơn trước khi khách bỏ đi!
+    </div>
+    <button class="btn" id="startBtn2">☕ MỞ QUÁN THÔI!</button>
+  `;
+  document.getElementById('startBtn2').addEventListener('click', () => {
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('action-btns').style.display = 'flex';
+    cup=makeCup(); drops=[]; particles=[]; floats=[]; obstacles=[];
+    orders=[makeOrder()];
+    score=0; level=1; lives=3; frameN=0;
+    spawnTimer=0; newOrderTimer=200; obstacleTimer=0; ordersCompleted=0; obstacles=[]; obstacleTimer=0;
+    levelUpTimer=0; levelUpData=null; confetti=[];
+    gameState='playing';
+    updateHUD(); renderOrders();
+    startBgMusic();
+    requestAnimationFrame(gameLoop);
+  });
+};
+
+window.shareToFacebook = shareToFacebook;
+window.shareToThreads = shareToThreads;
+window.shareToTikTok = shareToTikTok;
+
+document.getElementById('pauseBtn').addEventListener('click', startPause);
+document.getElementById('quitBtn').addEventListener('click', showQuit);
+// ── SOUND ENGINE (Web Audio API) ──
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let bgMusicNodes = [];
+let bgMusicPlaying = false;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+}
+
+// ── NHẠC NỀN (procedural, không bản quyền) ──
+// Giai điệu C major pentatonic: C4 D4 E4 G4 A4
+const MELODY_NOTES = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3, 784.0, 880.0];
+const SCALE = [0,2,4,7,9]; // pentatonic intervals (semitones)
+const BASE = 261.6; // C4
+
+function midiToFreq(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+// Các nốt melody cố định — vui tươi, nhịp nhàng
+const MELODY = [
+  // nốt (MIDI), thời lượng (beat)
+  [72,0.5],[74,0.5],[76,0.5],[79,0.5],
+  [81,0.5],[79,0.5],[76,1.0],
+  [74,0.5],[76,0.5],[74,0.5],[72,0.5],
+  [71,0.5],[72,0.5],[74,1.0],
+  [76,0.5],[79,0.5],[81,0.5],[83,0.5],
+  [84,0.5],[83,0.5],[81,1.0],
+  [79,0.5],[76,0.5],[74,0.5],[72,0.5],
+  [71,0.5],[72,0.5],[76,2.0],
+];
+
+// Bass line — nốt trầm giữ nhịp
+const BASS = [
+  [48,1],[52,1],[55,1],[52,1],
+  [48,1],[50,1],[52,1],[50,1],
+];
+
+let bgLoopTimeout = null;
+
+function startBgMusic() {
+  if (bgMusicPlaying) return;
+  bgMusicPlaying = true;
+  try {
+    const ac = getAudio();
+    if (ac.state === 'suspended') ac.resume();
+    scheduleBgLoop(ac.currentTime);
+  } catch(e) {}
+}
+
+function stopBgMusic() {
+  bgMusicPlaying = false;
+  if (bgLoopTimeout) { clearTimeout(bgLoopTimeout); bgLoopTimeout = null; }
+  bgMusicNodes.forEach(n => { try { n.stop(); } catch(e) {} });
+  bgMusicNodes = [];
+}
+
+function scheduleBgLoop(startTime) {
+  if (!bgMusicPlaying) return;
+  const ac = getAudio();
+  const BPM = 128;
+  const beat = 60 / BPM;
+  const masterGain = ac.createGain();
+  masterGain.gain.setValueAtTime(0.07, startTime);
+  masterGain.connect(ac.destination);
+
+  // Reverb leicht — convolver simple
+  let t = startTime;
+
+  // ── Melody ──
+  MELODY.forEach(([midi, dur]) => {
+    const osc = ac.createOscillator();
+    const env = ac.createGain();
+    osc.connect(env); env.connect(masterGain);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(midiToFreq(midi), t);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.6, t + 0.02);
+    env.gain.setValueAtTime(0.5, t + dur * beat - 0.05);
+    env.gain.linearRampToValueAtTime(0, t + dur * beat);
+    osc.start(t); osc.stop(t + dur * beat + 0.05);
+    bgMusicNodes.push(osc);
+    t += dur * beat;
+  });
+
+  const loopDuration = t - startTime;
+
+  // ── Bass ──
+  let bt = startTime;
+  const bassBeats = Math.ceil(loopDuration / beat);
+  for (let i = 0; i < bassBeats; i++) {
+    const [midi, dur] = BASS[i % BASS.length];
+    const osc = ac.createOscillator();
+    const env = ac.createGain();
+    osc.connect(env); env.connect(masterGain);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(midiToFreq(midi), bt);
+    env.gain.setValueAtTime(0, bt);
+    env.gain.linearRampToValueAtTime(0.4, bt + 0.03);
+    env.gain.setValueAtTime(0.3, bt + dur * beat - 0.05);
+    env.gain.linearRampToValueAtTime(0, bt + dur * beat);
+    osc.start(bt); osc.stop(bt + dur * beat + 0.05);
+    bgMusicNodes.push(osc);
+    bt += dur * beat;
+  }
+
+  // ── Hi-hat nhịp ──
+  for (let i = 0; i < Math.ceil(loopDuration / (beat * 0.5)); i++) {
+    const bufSize = ac.sampleRate * 0.04;
+    const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let j = 0; j < bufSize; j++) data[j] = (Math.random() * 2 - 1) * Math.pow(1 - j/bufSize, 8);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const env = ac.createGain();
+    src.connect(env); env.connect(masterGain);
+    env.gain.setValueAtTime(i % 2 === 0 ? 0.35 : 0.18, startTime + i * beat * 0.5);
+    src.start(startTime + i * beat * 0.5);
+    bgMusicNodes.push(src);
+  }
+
+  // ── Kick nhẹ mỗi beat ──
+  for (let i = 0; i < Math.ceil(loopDuration / beat); i++) {
+    const osc = ac.createOscillator();
+    const env = ac.createGain();
+    osc.connect(env); env.connect(masterGain);
+    osc.type = 'sine';
+    const kt = startTime + i * beat;
+    osc.frequency.setValueAtTime(180, kt);
+    osc.frequency.exponentialRampToValueAtTime(50, kt + 0.12);
+    env.gain.setValueAtTime(0.5, kt);
+    env.gain.exponentialRampToValueAtTime(0.001, kt + 0.15);
+    osc.start(kt); osc.stop(kt + 0.15);
+    bgMusicNodes.push(osc);
+  }
+
+  // Lặp lại sau khi xong
+  bgLoopTimeout = setTimeout(() => {
+    bgMusicNodes = [];
+    if (bgMusicPlaying) scheduleBgLoop(ac.currentTime);
+  }, loopDuration * 1000 - 80);
+}
+
+function playSound(type) {
+  try {
+    const ac = getAudio();
+    const now = ac.currentTime;
+
+    if (type === 'correct') {
+      // Tiếng "ting" dễ chịu khi hứng đúng
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now); osc.stop(now + 0.25);
+
+    } else if (type === 'wrong') {
+      // Tiếng "bụp" khi hứng sai
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.15);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now); osc.stop(now + 0.2);
+
+    } else if (type === 'complete') {
+      // Nhạc vui 3 nốt khi xong đơn
+      [523, 659, 784].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.type = 'sine';
+        const t = now + i * 0.1;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0, t);
+        gain.gain.linearRampToValueAtTime(0.2, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.start(t); osc.stop(t + 0.22);
+      });
+
+    } else if (type === 'levelup') {
+      // Fanfare ngắn ăn mừng level up
+      const notes = [523, 659, 784, 1047];
+      notes.forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.type = 'triangle';
+        const t = now + i * 0.12;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0, t);
+        gain.gain.linearRampToValueAtTime(0.22, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.start(t); osc.stop(t + 0.3);
+      });
+
+    } else if (type === 'lose_life') {
+      // Tiếng "oof" mất tim
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(100, now + 0.4);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.start(now); osc.stop(now + 0.4);
+
+    } else if (type === 'gameover') {
+      // 3 nốt đi xuống
+      [392, 311, 196].forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.type = 'sine';
+        const t = now + i * 0.22;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.22, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+        osc.start(t); osc.stop(t + 0.4);
+      });
+
+    } else if (type === 'pause') {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(600, now);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now); osc.stop(now + 0.12);
+    }
+  } catch(e) {}
+}
+
+const LEVEL_MSGS = [
+  'Khởi đầu tốt! 🌟',
+  'Đang vào guồng! 🔥',
+  'Tay nghề lên rồi! 💪',
+  'Khách xếp hàng dài! 😍',
+  'Quán hot nhất phố! 🏆',
+  'Huyền thoại trà sữa! 👑',
+  'Không ai qua mặt được! 🚀',
+];
+
+let levelUpTimer = 0;
+let levelUpData = null;
+let confetti = [];
+
+function showLevelUp(lv) {
+  levelUpTimer = 180; // 3 giây (60fps)
+  levelUpData = {
+    level: lv,
+    msg: LEVEL_MSGS[Math.min(lv-2, LEVEL_MSGS.length-1)] || '🎉 Tuyệt vời!'
+  };
+  playSound('levelup');
+  playSound('levelup');
+  // Bắn confetti
+  confetti = [];
+  obstacles = []; // dọn vật cản trong lúc ăn mừng
+  const cols = ['#ff6b9d','#ffd166','#5ecfb1','#a0c4ff','#b07fe8','#ff6b6b','#ffffff'];
+  for (let i=0; i<60; i++) {
+    confetti.push({
+      x: Math.random()*W,
+      y: -10 - Math.random()*100,
+      vx: (Math.random()-0.5)*4,
+      vy: 2 + Math.random()*3,
+      rot: Math.random()*Math.PI*2,
+      rotSpd: (Math.random()-0.5)*0.2,
+      w: 6+Math.random()*8,
+      h: 4+Math.random()*4,
+      col: cols[Math.floor(Math.random()*cols.length)],
+      life: 1,
+    });
+  }
+  // Pause drops briefly
+  spawnTimer = 90;
+}
+
+function drawLevelUp() {
+  if (levelUpTimer <= 0 || !levelUpData) return;
+  const t = levelUpTimer / 180; // 1→0
+
+  // Confetti
+  confetti.forEach(c => {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t * 3);
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rot);
+    ctx.fillStyle = c.col;
+    ctx.fillRect(-c.w/2, -c.h/2, c.w, c.h);
+    ctx.restore();
+  });
+
+  // Fade in/out: peak ở giữa
+  const alpha = t < 0.2 ? t/0.2 : t > 0.8 ? (1-t)/0.2 : 1;
+
+  // Dark overlay
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.72;
+  ctx.fillStyle = '#1a0828';
+  ctx.beginPath(); ctx.roundRect(W/2-170, H/2-90, 340, 180, 20); ctx.fill();
+  ctx.globalAlpha = alpha * 0.9;
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+
+  // Scale pop effect
+  const scale = t < 0.15 ? 0.5 + (t/0.15)*0.6 : t > 0.85 ? 0.5 + ((1-t)/0.15)*0.6 : 1.05 + Math.sin(levelUpTimer*0.15)*0.03;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(W/2, H/2);
+  ctx.scale(scale, scale);
+
+  // "LEVEL UP!" text
+  ctx.font = 'bold 13px Nunito,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd166';
+  ctx.shadowBlur = 10; ctx.shadowColor = '#ffd166';
+  ctx.fillText('✨ LEVEL UP! ✨', 0, -52);
+
+  // Level number
+  ctx.font = '800 52px Baloo 2,cursive';
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowBlur = 20; ctx.shadowColor = '#ff6b9d';
+  ctx.fillText('LEVEL ' + levelUpData.level, 0, 10);
+
+  // Message
+  ctx.font = 'bold 15px Nunito,sans-serif';
+  ctx.fillStyle = '#ffcce0';
+  ctx.shadowBlur = 6; ctx.shadowColor = 'rgba(255,107,157,0.5)';
+  ctx.fillText(levelUpData.msg, 0, 44);
+
+  ctx.restore();
+}
+
+function updateLevelUp() {
+  if (levelUpTimer <= 0) return;
+  levelUpTimer--;
+  confetti.forEach(c => {
+    c.x += c.vx; c.y += c.vy;
+    c.rot += c.rotSpd;
+    c.vy += 0.05;
+  });
+  confetti = confetti.filter(c => c.y < H + 20);
+  if (levelUpTimer === 0) levelUpData = null;
+}
+
+function spawnBurst(x,y,col,big) {
+  const n = big?14:7;
+  for(let i=0;i<n;i++){
+    const a=(i/n)*Math.PI*2+Math.random()*0.4;
+    const spd=(Math.random()*3+1.2)*(big?1.5:1);
+    particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-2,life:1,col,sz:(Math.random()*3+2)*(big?1.5:1)});
+  }
+}
+function addFloat(x,y,text,col){ floats.push({x,y,text,col,life:1}); }
+
+// ── UPDATE ──
+function update() {
+  frameN++;
+
+  // Cup movement
+  if (keysDown['ArrowLeft']||keysDown['KeyA']) cup.targetX -= 7;
+  if (keysDown['ArrowRight']||keysDown['KeyD']) cup.targetX += 7;
+  cup.targetX = Math.max(cup.w/2+10, Math.min(W-cup.w/2-10, cup.targetX));
+  cup.x += (cup.targetX - cup.x) * 0.2;
+
+  // Trong thời gian chúc mừng: dừng spawn, dừng hứng, dừng đếm giờ
+  if (levelUpTimer <= 0) {
+
+    // Spawn drops
+    spawnTimer--;
+    if (spawnTimer <= 0) {
+      spawnTimer = Math.max(28, 58 - level*4) + Math.floor(Math.random()*15);
+      drops.push(makeDrop());
+    }
+
+    // Spawn vật cản — từ level 2 trở lên
+    if (level >= 2) {
+      obstacleTimer--;
+      if (obstacleTimer <= 0) {
+        // Càng level cao càng xuất hiện nhiều
+        obstacleTimer = Math.max(90, 280 - level*22) + Math.floor(Math.random()*60);
+        const ob = OBSTACLES[Math.floor(Math.random()*OBSTACLES.length)];
+        obstacles.push({
+          x: 40 + Math.random()*(W-80),
+          y: -24,
+          vy: 1.8 + level*0.2 + Math.random()*0.8,
+          spin: Math.random()*Math.PI*2,
+          spinSpd: (Math.random()-0.5)*0.18,
+          r: 18,
+          emoji: ob.emoji,
+          name: ob.name,
+          col: ob.col,
+          hit: false,
+        });
+      }
+    }
+
+    // Update vật cản
+    for (let i=obstacles.length-1; i>=0; i--) {
+      const ob = obstacles[i];
+      ob.y += ob.vy;
+      ob.spin += ob.spinSpd;
+      // Va chạm với ly
+      if (!ob.hit &&
+          ob.y+ob.r > cup.y && ob.y < cup.y+cup.h &&
+          ob.x > cup.x-cup.w/2 && ob.x < cup.x+cup.w/2) {
+        ob.hit = true;
+        spawnBurst(ob.x, ob.y, '#ff8800', false);
+        addFloat(ob.x, ob.y-24, '🚧 '+ob.name+'! -2 giây', '#ff8800');
+        if (orders.length > 0) orders[0].timeLeft = Math.max(0, orders[0].timeLeft - 2);
+        playSound('wrong');
+        obstacles.splice(i,1);
+        continue;
+      }
+      if (ob.y > H+30) obstacles.splice(i,1);
+    }
+
+    // Update drops
+    for (let i=drops.length-1; i>=0; i--) {
+      const d = drops[i];
+      d.y += d.vy;
+      d.spin += d.spinSpd;
+      // Hit cup top
+      if (d.y+d.r > cup.y && d.y < cup.y+cup.h &&
+          d.x > cup.x-cup.w/2+4 && d.x < cup.x+cup.w/2-4) {
+        catchTopping(d.top, d.x, d.y);
+        drops.splice(i,1);
+        continue;
+      }
+      if (d.y > H+30) drops.splice(i,1);
+    }
+
+    // Chỉ đếm ngược đơn đầu tiên — đơn sau chờ đến lượt
+    if (orders.length > 0) {
+      orders[0].started = true;
+      orders[0].timeLeft -= 1/60;
+      if (orders[0].timeLeft <= 0) {
+        addFloat(W/2, 220, '😤 '+orders[0].name+' bỏ đi!', '#ff4444');
+        orders.splice(0, 1);
+        cup.fillTarget = 0;
+        loseLife('💔 Mất khách!');
+        if (gameState==='over') return;
+      }
+    }
+
+    // Spawn new orders
+    newOrderTimer--;
+    if (newOrderTimer<=0 && orders.length<3) {
+      newOrderTimer = Math.max(180, 340-level*18);
+      orders.push(makeOrder());
+    }
+
+  } else {
+    // Đang ăn mừng: chỉ cho drops rơi qua màn hình, không hứng, không đếm giờ
+    for (let i=drops.length-1; i>=0; i--) {
+      drops[i].y += drops[i].vy;
+      drops[i].spin += drops[i].spinSpd;
+      if (drops[i].y > H+30) drops.splice(i,1);
+    }
+  }
+
+  if (frameN%3===0) renderOrders();
+
+  // Level up
+  const newLevel = (() => {
+    let lv = 1;
+    while (ordersCompleted >= ordersNeededForLevel(lv + 1)) lv++;
+    return lv;
+  })();
+  if (newLevel > level) {
+    level = newLevel;
+    updateHUD();
+    showLevelUp(level);
+  }
+
+  // Animate cup fill level
+  cup.fillLevel += (cup.fillTarget - cup.fillLevel) * 0.08;
+
+  updateLevelUp();
+
+  // Particles
+  for (let i=particles.length-1;i>=0;i--) {
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.09; p.life-=0.028;
+    if(p.life<=0) particles.splice(i,1);
+  }
+  for (let i=floats.length-1;i>=0;i--) {
+    const f=floats[i]; f.y-=1.2; f.life-=0.02;
+    if(f.life<=0) floats.splice(i,1);
+  }
+}
+
+// ── DRAW ──
+function drawBg() {
+  // Wall gradient - warm pastel cafe
+  const wall = ctx.createLinearGradient(0,0,0,H*0.72);
+  wall.addColorStop(0,'#f5e6d0');
+  wall.addColorStop(1,'#ead5b5');
+  ctx.fillStyle=wall; ctx.fillRect(0,0,W,H*0.72);
+
+  // ── Tên quán - neon LED tím, chữ to, mỗi ký tự lệch cao thấp tự nhiên ──
+  ctx.save();
+  ctx.textAlign='center';
+  ctx.shadowBlur=0;
+
+  const text = 'TIỆM TRÀ RẤT ỔN';
+  const fontSize = 123;
+  ctx.font=`800 ${fontSize}px Baloo 2,cursive`;
+
+  // Đo tổng chiều rộng để căn giữa
+  const totalW = ctx.measureText(text).width;
+  let startX = (W - totalW) / 2;
+
+  // Offset dọc ngẫu nhiên nhưng cố định cho từng ký tự (seed tĩnh)
+  const offsets = [0, 18, -12, 8, -20, 14, -6, 22, -16, 4, -24, 10, -8, 18, -14, 6];
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const chW = ctx.measureText(ch).width;
+    const cx = startX + chW / 2;
+    const cy = H * 0.42 + (offsets[i % offsets.length]);
+
+    // Glow tím nhạt
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = 'rgba(200,160,255,0.4)';
+    ctx.fillStyle = 'rgba(210,170,255,0.22)';
+    ctx.fillText(ch, cx, cy);
+
+    // Lớp lõi sắc hơn
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = 'rgba(220,190,255,0.5)';
+    ctx.fillStyle = 'rgba(225,195,255,0.3)';
+    ctx.fillText(ch, cx, cy);
+
+    startX += chW;
+  }
+
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // ── Counter / floor ──
+  const floorGrad = ctx.createLinearGradient(0,H*0.72,0,H);
+  floorGrad.addColorStop(0,'#8b5e3c');
+  floorGrad.addColorStop(0.12,'#a0703e');
+  floorGrad.addColorStop(1,'#6b3f1e');
+  ctx.fillStyle=floorGrad; ctx.fillRect(0,H*0.72,W,H*0.28);
+
+  // Counter top edge highlight
+  ctx.strokeStyle='#d4a060'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(0,H*0.72); ctx.lineTo(W,H*0.72); ctx.stroke();
+
+  // Counter surface wood grain
+  ctx.strokeStyle='rgba(0,0,0,0.06)'; ctx.lineWidth=1;
+  for(let y=H*0.72+8; y<H*0.72+35; y+=7){
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+
+  // Hint text on counter
+  ctx.font='bold 13px Nunito,sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='#ffd166';
+  ctx.shadowBlur=8; ctx.shadowColor='rgba(255,180,0,0.5)';
+  ctx.fillText('🖱️ Di chuột / ← → để di chuyển ly', W/2, H-10);
+  ctx.shadowBlur=0;
+}
+
+function drawWindow(x, y) {
+  const ww=90, wh=72;
+  // Sky outside
+  ctx.fillStyle='#a8d8f0';
+  ctx.beginPath(); ctx.roundRect(x,y,ww,wh,6); ctx.fill();
+  // Clouds
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.ellipse(x+22,y+24,14,8,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+34,y+20,10,7,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+60,y+30,12,7,0,0,Math.PI*2); ctx.fill();
+  // Window frame
+  ctx.strokeStyle='#c8956a'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.roundRect(x,y,ww,wh,6); ctx.stroke();
+  // Cross
+  ctx.strokeStyle='#c8956a'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(x+ww/2,y); ctx.lineTo(x+ww/2,y+wh); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x,y+wh/2); ctx.lineTo(x+ww,y+wh/2); ctx.stroke();
+  // Curtain top
+  ctx.fillStyle='rgba(255,180,200,0.5)';
+  ctx.fillRect(x,y,ww,10);
+}
+
+function drawPlant(x, y) {
+  // Pot
+  ctx.fillStyle='#d4845a';
+  ctx.beginPath();
+  ctx.moveTo(x-10,y); ctx.lineTo(x+10,y); ctx.lineTo(x+8,y+10); ctx.lineTo(x-8,y+10); ctx.closePath();
+  ctx.fill();
+  // Stem
+  ctx.strokeStyle='#5a8a3a'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x,y-1); ctx.lineTo(x,y-22); ctx.stroke();
+  // Leaves
+  ctx.fillStyle='#6aaa4a';
+  ctx.beginPath(); ctx.ellipse(x-10,y-18,10,5,Math.PI/4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+10,y-14,10,5,-Math.PI/4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x,y-24,7,4,0,0,Math.PI*2); ctx.fill();
+}
+
+function drawJar(x, y, col) {
+  ctx.fillStyle=col+'99';
+  ctx.beginPath(); ctx.roundRect(x-10,y-22,20,22,4); ctx.fill();
+  ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.stroke();
+  // Lid
+  ctx.fillStyle='#c8956a';
+  ctx.fillRect(x-11,y-24,22,4);
+}
+
+function drawMiniCup(x, y, col) {
+  ctx.fillStyle=col;
+  ctx.beginPath();
+  ctx.moveTo(x-7,y-18); ctx.lineTo(x+7,y-18);
+  ctx.lineTo(x+9,y); ctx.lineTo(x-9,y);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.3)'; ctx.lineWidth=1; ctx.stroke();
+  // Straw
+  ctx.strokeStyle='#ff6b9d'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(x+3,y-18); ctx.lineTo(x+5,y-26); ctx.stroke();
+}
+
+function drawCup() {
+  const cx=cup.x, cy=cup.y, cw=cup.w, ch=cup.h;
+  // Cup shape: wide mouth, narrow base (real boba cup)
+  const topW = cw;        // miệng rộng
+  const botW = cw * 0.55; // đáy nhỏ hơn
+
+  ctx.save();
+
+  // ── Drop shadow ──
+  ctx.fillStyle='rgba(0,0,0,0.18)';
+  ctx.beginPath(); ctx.ellipse(cx, cy+ch+8, botW/2+4, 6, 0, 0, Math.PI*2); ctx.fill();
+
+  // Helper: cup outline path
+  const cupPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(cx-topW/2, cy);
+    ctx.lineTo(cx+topW/2, cy);
+    ctx.lineTo(cx+botW/2, cy+ch);
+    ctx.lineTo(cx-botW/2, cy+ch);
+    ctx.closePath();
+  };
+
+  // ── Milk tea base fill (always full) ──
+  const teaGrad = ctx.createLinearGradient(cx, cy, cx, cy+ch);
+  teaGrad.addColorStop(0,'#e8c49a');
+  teaGrad.addColorStop(1,'#b07840');
+  ctx.fillStyle=teaGrad;
+  cupPath(); ctx.fill();
+
+  // ── Animated topping fill (rises from bottom) ──
+  if (cup.fillLevel > 0.01) {
+    const fillH = ch * cup.fillLevel;
+    const fillTop = cy + ch - fillH;
+    // Interpolate width at fillTop
+    const ratio = (fillTop - cy) / ch;
+    const fillTopW = topW + (botW - topW) * ratio;
+    const fillBotW = botW;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx-topW/2, cy);
+    ctx.lineTo(cx+topW/2, cy);
+    ctx.lineTo(cx+botW/2, cy+ch);
+    ctx.lineTo(cx-botW/2, cy+ch);
+    ctx.closePath();
+    ctx.clip();
+
+    // Layered topping colors based on what's collected
+    const fillGrad = ctx.createLinearGradient(cx, fillTop, cx, cy+ch);
+    fillGrad.addColorStop(0,'rgba(90,58,42,0.7)');   // dark pearl layer
+    fillGrad.addColorStop(0.4,'rgba(200,129,58,0.5)');
+    fillGrad.addColorStop(1,'rgba(60,30,10,0.8)');
+    ctx.fillStyle=fillGrad;
+    ctx.fillRect(cx-topW/2-2, fillTop, topW+4, fillH+2);
+
+    // Pearls at bottom layer (decorative dots)
+    ctx.fillStyle='rgba(30,10,5,0.8)';
+    for(let i=0;i<5;i++){
+      const px = cx - botW/2 + 6 + i*(botW-8)/4;
+      ctx.beginPath(); ctx.arc(px, cy+ch-6, 4, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Surface ripple
+    ctx.strokeStyle='rgba(255,220,180,0.4)'; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx-fillTopW/2+2, fillTop+2);
+    ctx.bezierCurveTo(cx-fillTopW/4, fillTop-3, cx+fillTopW/4, fillTop-3, cx+fillTopW/2-2, fillTop+2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ── Plastic cup lid (seal) ──
+  ctx.fillStyle='rgba(220,200,255,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, topW/2, 5, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle='rgba(180,160,220,0.5)'; ctx.lineWidth=1.5; ctx.stroke();
+
+  // ── Glass transparency overlay ──
+  ctx.save();
+  cupPath(); ctx.clip();
+  const shineGrad = ctx.createLinearGradient(cx-topW/2, 0, cx+topW/2, 0);
+  shineGrad.addColorStop(0,'rgba(255,255,255,0.22)');
+  shineGrad.addColorStop(0.2,'rgba(255,255,255,0.06)');
+  shineGrad.addColorStop(0.75,'rgba(255,255,255,0.02)');
+  shineGrad.addColorStop(1,'rgba(255,255,255,0.12)');
+  ctx.fillStyle=shineGrad; ctx.fillRect(cx-topW/2,cy,topW,ch);
+  ctx.restore();
+
+  // ── Cup outline ──
+  ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=2;
+  cupPath(); ctx.stroke();
+  // Darker outer edge
+  ctx.strokeStyle='rgba(120,80,40,0.4)'; ctx.lineWidth=1;
+  cupPath(); ctx.stroke();
+
+  // ── Straw ──
+  ctx.shadowBlur=6; ctx.shadowColor='#ff6b9d';
+  ctx.strokeStyle='#ff6b9d'; ctx.lineWidth=5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(cx+16, cy+5); ctx.lineTo(cx+22, cy-44); ctx.stroke();
+  // Straw highlight
+  ctx.strokeStyle='rgba(255,200,220,0.6)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx+14, cy+5); ctx.lineTo(cx+20, cy-44); ctx.stroke();
+
+  // ── Label on cup ──
+  ctx.shadowBlur=0;
+  const cupLabel = orders && orders.length>0 ? 'Cho: '+orders[0].name : 'Trà Sữa 🧋';
+  ctx.font='bold 10px Nunito,sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='rgba(255,255,255,0.8)';
+  // Small label tag
+  const lw = ctx.measureText(cupLabel).width + 12;
+  ctx.fillStyle='rgba(255,107,157,0.6)';
+  ctx.beginPath(); ctx.roundRect(cx-lw/2, cy+ch*0.38, lw, 16, 4); ctx.fill();
+  ctx.fillStyle='white';
+  ctx.fillText(cupLabel, cx, cy+ch*0.38+11);
+
+  ctx.restore();
+}
+
+function drawDrop(d) {
+  ctx.save();
+  ctx.translate(d.x, d.y);
+  ctx.rotate(d.spin);
+  ctx.shadowBlur=14; ctx.shadowColor=d.top.col;
+  ctx.fillStyle=d.top.col;
+  ctx.beginPath(); ctx.arc(0,0,d.r,0,Math.PI*2); ctx.fill();
+  // Shine
+  ctx.fillStyle='rgba(255,255,255,0.35)';
+  ctx.beginPath(); ctx.arc(-d.r*0.28,-d.r*0.3,d.r*0.32,0,Math.PI*2); ctx.fill();
+  // Emoji
+  ctx.shadowBlur=0;
+  ctx.font=`${d.r*1.25}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(d.top.emoji, 0, 1);
+  ctx.restore();
+
+  // Topping name label below drop (no rotation)
+  ctx.save();
+  ctx.font='bold 11px Nunito,sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.shadowBlur=6; ctx.shadowColor='rgba(0,0,0,0.8)';
+  ctx.fillText(d.top.name, d.x, d.y + d.r + 14);
+  ctx.restore();
+}
+
+function drawObstacle(ob) {
+  ctx.save();
+  ctx.translate(ob.x, ob.y);
+  ctx.rotate(ob.spin);
+
+  // Viền đỏ cam cảnh báo
+  ctx.shadowBlur = 14; ctx.shadowColor = 'rgba(255,120,0,0.6)';
+  ctx.strokeStyle = 'rgba(255,140,0,0.7)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(0, 0, ob.r, 0, Math.PI*2); ctx.stroke();
+
+  // Background mờ
+  ctx.fillStyle = 'rgba(255,100,0,0.12)';
+  ctx.beginPath(); ctx.arc(0, 0, ob.r, 0, Math.PI*2); ctx.fill();
+
+  // Emoji
+  ctx.shadowBlur = 0;
+  ctx.font = `${ob.r*1.3}px serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ob.emoji, 0, 1);
+
+  ctx.restore();
+
+  // Tên bên dưới (không xoay)
+  ctx.save();
+  ctx.font = 'bold 10px Nunito,sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,160,60,0.9)';
+  ctx.shadowBlur = 5; ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.fillText('⚠ NÉ!', ob.x, ob.y + ob.r + 13);
+  ctx.restore();
+}
+
+function drawParticles() {
+  particles.forEach(p=>{
+    ctx.save(); ctx.globalAlpha=p.life;
+    ctx.fillStyle=p.col; ctx.shadowBlur=7; ctx.shadowColor=p.col;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.sz*p.life,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  });
+}
+function drawFloats() {
+  floats.forEach(f=>{
+    ctx.save(); ctx.globalAlpha=f.life;
+    ctx.font='bold 15px Nunito,sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle=f.col; ctx.shadowBlur=10; ctx.shadowColor=f.col;
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.restore();
+  });
+}
+
+// ── MAIN LOOP ──
+function drawObstacle(ob) {
+  ctx.save();
+  ctx.translate(ob.x, ob.y);
+  ctx.rotate(ob.spin);
+
+  // Viền đỏ cam cảnh báo
+  ctx.shadowBlur = 14;
+  ctx.shadowColor = 'rgba(255,120,0,0.7)';
+
+  // Nền tròn
+  ctx.fillStyle = 'rgba(255,100,0,0.18)';
+  ctx.beginPath(); ctx.arc(0, 0, ob.r, 0, Math.PI*2); ctx.fill();
+
+  // Viền
+  ctx.strokeStyle = 'rgba(255,140,0,0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Emoji
+  ctx.shadowBlur = 0;
+  ctx.font = `${ob.r * 1.3}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(ob.emoji, 0, 1);
+
+  ctx.restore();
+
+  // Tên vật cản bên dưới
+  ctx.save();
+  ctx.font = 'bold 10px Nunito,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(255,160,60,0.9)';
+  ctx.shadowBlur = 4; ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.fillText('⚠️ NÉ!', ob.x, ob.y + ob.r + 13);
+  ctx.restore();
+}
+
+function gameLoop() {
+  if (gameState !== 'playing') return;
+  update();
+  drawBg();
+  drops.forEach(drawDrop);
+  obstacles.forEach(drawObstacle);
+  drawCup();
+  drawParticles();
+  drawFloats();
+  drawLevelUp();
+  requestAnimationFrame(gameLoop);
+}
+
+// Menu idle
+(function idle(){
+  if(gameState!=='menu') return;
+  ctx.fillStyle='#1a0d24'; ctx.fillRect(0,0,W,H);
+  requestAnimationFrame(idle);
+})();
+</script>
+</body>
+</html>
